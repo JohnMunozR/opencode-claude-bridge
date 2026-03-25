@@ -24,8 +24,8 @@ export function readClaudeCredentials(): KeychainCredentials | null {
   if (process.platform === "darwin") {
     try {
       const raw = execSync(
-        'security find-generic-password -s "Claude Code-credentials" -w 2>/dev/null',
-        { encoding: "utf8", timeout: 5000 },
+        'security find-generic-password -s "Claude Code-credentials" -w',
+        { encoding: "utf8", timeout: 5000, stdio: ["pipe", "pipe", "ignore"] },
       ).trim();
       if (raw && raw !== "") {
         return JSON.parse(raw) as KeychainCredentials;

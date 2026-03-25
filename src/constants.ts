@@ -6,9 +6,11 @@ import { join } from "node:path";
 function detectClaudeVersion(): string {
   // Try to read version from installed Claude CLI
   try {
-    const version = execSync("claude --version 2>/dev/null", {
+    // Cross-platform way to ignore stderr without relying on /dev/null or nul
+    const version = execSync("claude --version", {
       encoding: "utf8",
       timeout: 3000,
+      stdio: ["pipe", "pipe", "ignore"],
     }).trim();
     const match = version.match(/^(\d+\.\d+\.\d+)/);
     if (match) return match[1];

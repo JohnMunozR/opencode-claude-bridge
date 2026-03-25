@@ -432,22 +432,22 @@ const OpenCodeClaudeBridge = async ({ client }: { client: PluginClient }) => {
             const { url, verifier } = createAuthorizationRequest();
 
             // Best-effort browser open — try launchctl asuser (escapes sidecar sandbox),
-            // plain open, and osascript in order. Also write a .command file to Desktop.
+            // plain open, and osascript in order. Also write a cross-platform HTML file to Desktop.
             (async () => {
               const { execFileSync } = await import("node:child_process");
               const { writeFileSync, chmodSync } = await import("node:fs");
               const { homedir } = await import("node:os");
               const { join } = await import("node:path");
 
+              // Cross-platform fallback: Write an HTML file to Desktop that auto-redirects.
+              // This avoids OS-specific executable permissions (like chmodSync or .bat)
+              try {
+                const html = `<!DOCTYPE html><html><head><meta http-equiv="refresh" content="0;url=${url}"></head><body>Redirecting to authentication...</body></html>`;
+                const scriptPath = join(homedir(), "Desktop", "opencode-oauth-login.html");
+                writeFileSync(scriptPath, html);
+              } catch {}
+
               if (process.platform === "darwin") {
-                // Write .command file to Desktop as a guaranteed fallback
-                try {
-                  const safe = url.replace(/'/g, "'\\''");
-                  const script = `#!/bin/bash\n/usr/bin/open '${safe}'\nrm -f "$0"\n`;
-                  const scriptPath = join(homedir(), "Desktop", "opencode-oauth.command");
-                  writeFileSync(scriptPath, script);
-                  chmodSync(scriptPath, 0o755);
-                } catch {}
 
                 // Try to open browser directly
                 const uid = String(process.getuid?.() ?? "");
@@ -474,7 +474,7 @@ const OpenCodeClaudeBridge = async ({ client }: { client: PluginClient }) => {
 
             return {
               url,
-              instructions: `Opening browser… If nothing opens, double-click 'opencode-oauth.command' on your Desktop, then paste the authorization code below:\n\n${url}`,
+              instructions: `Opening browser… If nothing opens, open 'opencode-oauth-login.html' on your Desktop, then paste the authorization code below:\n\n${url}`,
               method: "code" as const,
               callback: async (code: string) => {
                 try {
